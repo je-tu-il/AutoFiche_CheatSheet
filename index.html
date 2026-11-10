@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>AutoFiche CheatSheet — Densification Extrême de Pompes Autorisées (A4)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-primary: #0a0e18; --bg-card: #121927; --border: #1f2a40; --accent: #0284c7; --text-main: #f8fafc; --text-muted: #94a3b8; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-primary); color: var(--text-main); padding: 24px; }
+        header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
+        h1 { font-size: 20px; font-weight: 800; }
+        .grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 24px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+        textarea { width: 100%; height: 240px; background: #0c1322; border: 1px solid var(--border); border-radius: 8px; color: white; padding: 12px; font-family: monospace; font-size: 12px; margin-bottom: 12px; }
+        .btn { background: #0284c7; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer; }
+        .a4-sheet { background: white; color: black; border-radius: 4px; padding: 12px; font-family: 'Times New Roman', serif; font-size: 7pt; line-height: 1.15; column-count: 3; column-gap: 8px; height: 420px; overflow-y: auto; border: 1px solid #999; }
+        .a4-sheet h2 { font-size: 8pt; margin: 2px 0; background: #eee; padding: 1px 3px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1>AutoFiche CheatSheet</h1>
+                <p style="font-size: 13px; color: var(--text-muted);">Compilateur & Densificateur d'Antisèches A4 (1 à 2 Feuilles Autorisées pour Évals)</p>
+            </div>
+            <button class="btn" style="width: auto; padding: 10px 18px; background: #10b981; color: black;" onclick="window.print()">Imprimer Feuille A4 Recto/Verso</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <h2 style="font-size: 15px; margin-bottom: 8px;">Coller vos Cours / Formules Brutes</h2>
+            <textarea id="rawInput"></textarea>
+            <button class="btn" onclick="densify()">Densifier au Maximum (Police 6.5pt • 3 Colonnes)</button>
+        </div>
+
+        <div class="card">
+            <h2 style="font-size: 15px; margin-bottom: 8px;">Aperçu Format A4 (Optimisation Sans Perte d'Espace)</h2>
+            <div class="a4-sheet" id="sheetPreview">
+                <h2>RÉSUMÉ ALGORITHMIQUE & COMPLEXITÉ</h2>
+                • O(1) : Temps constant<br>
+                • O(log n) : Dichotomie<br>
+                • O(n) : Linéaire<br>
+                • O(n log n) : MergeSort, QuickSort<br>
+                • O(n^2) : Tri bulles/sélection<br>
+                <h2>STRUCTURES DE DONNÉES</h2>
+                • Pile LIFO : O(1)<br>
+                • File FIFO : O(1)<br>
+                • Hachage : O(1) moy, O(n) pire<br>
+                • ABR : O(h), h=log n<br>
+                <h2>THÉORÈME MAÎTRE</h2>
+                T(n) = a*T(n/b) + f(n)<br>
+                Cas 1: f(n) &lt; n^(log_b a) =&gt; O(n^(log_b a))
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function init() {
+            const res = await fetch('/api/sample_sheet');
+            const d = await res.json();
+            document.getElementById('rawInput').value = d.content;
+        }
+
+        async function densify() {
+            const text = document.getElementById('rawInput').value;
+            const res = await fetch('/api/densify', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text})
+            });
+            const d = await res.json();
+            document.getElementById('sheetPreview').innerHTML = d.densified_markdown.replace(/\n/g, '<br>');
+        }
+        window.onload = init;
+    </script>
+</body>
+</html>
