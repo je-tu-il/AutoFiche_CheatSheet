@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>AutoFiche CheatSheet — Densification Extrême de Pompes Autorisées (A4)</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AutoFiche · Fiche de révision A4</title>
     <style>
         :root { --bg-primary: #0a0e18; --bg-card: #121927; --border: #1f2a40; --accent: #0284c7; --text-main: #f8fafc; --text-muted: #94a3b8; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -16,28 +16,57 @@
         .btn { background: #0284c7; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer; }
         .a4-sheet { background: white; color: black; border-radius: 4px; padding: 12px; font-family: 'Times New Roman', serif; font-size: 7pt; line-height: 1.15; column-count: 3; column-gap: 8px; height: 420px; overflow-y: auto; border: 1px solid #999; }
         .a4-sheet h2 { font-size: 8pt; margin: 2px 0; background: #eee; padding: 1px 3px; }
+        body { max-width: 78rem; margin-inline: auto; padding: clamp(1rem, 3vw, 2.5rem); font-family: system-ui, sans-serif; }
+        .page-header, .field-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+        .page-header { justify-content: space-between; }
+        h1 { font-size: clamp(1.75rem, 5vw, 3.25rem); letter-spacing: -.045em; line-height: 1.1; }
+        .page-header p { margin-top: .375rem; color: var(--text-muted); }
+        .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; }
+        .card h2, .card label { display: block; font-size: 1rem; font-weight: 650; margin-bottom: .625rem; }
+        textarea { min-height: 10rem; resize: vertical; font-size: .9375rem; line-height: 1.45; }
+        .btn { width: auto; min-height: 44px; }
+        .btn:disabled { opacity: .6; cursor: wait; }
+        .print-button { background: #94dfbb; color: #13241c; }
+        #sheetStatus { color: var(--text-muted); font-size: .875rem; }
+        .a4-sheet.generated { white-space: pre-wrap; overflow-wrap: anywhere; }
+        :where(button, textarea):focus-visible { outline: 2px solid #a1d7f9; outline-offset: 3px; }
+        @media screen and (max-width: 700px) {
+            .grid { grid-template-columns: minmax(0, 1fr); }
+            .a4-sheet { column-count: 1; font-size: .875rem; }
+            .a4-sheet h2 { font-size: .875rem; }
+        }
+        @page { size: A4; margin: 10mm; }
+        @media print {
+            body { max-width: none; padding: 0; background: white; }
+            header, .editor-card, .preview-card > h2 { display: none; }
+            .grid, .preview-card { display: block; padding: 0; border: 0; background: white; }
+            .a4-sheet { height: auto; overflow: visible; padding: 0; border: 0; border-radius: 0; }
+        }
     </style>
 </head>
 <body>
     <header>
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="page-header">
             <div>
                 <h1>AutoFiche CheatSheet</h1>
-                <p style="font-size: 13px; color: var(--text-muted);">Compilateur & Densificateur d'Antisèches A4 (1 à 2 Feuilles Autorisées pour Évals)</p>
+                <p>Préparez une fiche de révision au format A4.</p>
             </div>
-            <button class="btn" style="width: auto; padding: 10px 18px; background: #10b981; color: black;" onclick="window.print()">Imprimer Feuille A4 Recto/Verso</button>
+            <button type="button" class="btn print-button" onclick="window.print()">Imprimer la fiche</button>
         </div>
     </header>
 
-    <div class="grid">
-        <div class="card">
-            <h2 style="font-size: 15px; margin-bottom: 8px;">Coller vos Cours / Formules Brutes</h2>
-            <textarea id="rawInput"></textarea>
-            <button class="btn" onclick="densify()">Densifier au Maximum (Police 6.5pt • 3 Colonnes)</button>
-        </div>
+    <main class="grid">
+        <section class="card editor-card">
+            <label for="rawInput">Notes de cours</label>
+            <textarea id="rawInput" placeholder="Collez vos notes ou vos formules ici"></textarea>
+            <div class="field-actions">
+                <button type="button" class="btn" id="generateSheet" onclick="densify()">Générer la fiche</button>
+                <p id="sheetStatus" role="status"></p>
+            </div>
+        </section>
 
-        <div class="card">
-            <h2 style="font-size: 15px; margin-bottom: 8px;">Aperçu Format A4 (Optimisation Sans Perte d'Espace)</h2>
+        <section class="card preview-card" aria-labelledby="previewTitle">
+            <h2 id="previewTitle">Aperçu de la fiche</h2>
             <div class="a4-sheet" id="sheetPreview">
                 <h2>RÉSUMÉ ALGORITHMIQUE & COMPLEXITÉ</h2>
                 • O(1) : Temps constant<br>
@@ -54,26 +83,57 @@
                 T(n) = a*T(n/b) + f(n)<br>
                 Cas 1: f(n) &lt; n^(log_b a) =&gt; O(n^(log_b a))
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <script>
+        const input = document.getElementById('rawInput');
+        const preview = document.getElementById('sheetPreview');
+        const generate = document.getElementById('generateSheet');
+        const status = document.getElementById('sheetStatus');
+
         async function init() {
-            const res = await fetch('/api/sample_sheet');
-            const d = await res.json();
-            document.getElementById('rawInput').value = d.content;
+            try {
+                const response = await fetch('/api/sample_sheet');
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!input.value && document.activeElement !== input && typeof data.content === 'string') {
+                    input.value = data.content;
+                }
+            } catch {
+                // L'éditeur reste utilisable sans exemple préchargé.
+            }
         }
 
         async function densify() {
-            const text = document.getElementById('rawInput').value;
-            const res = await fetch('/api/densify', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({text})
-            });
-            const d = await res.json();
-            document.getElementById('sheetPreview').innerHTML = d.densified_markdown.replace(/\n/g, '<br>');
+            const text = input.value.trim();
+            if (!text) {
+                status.textContent = 'Ajoutez vos notes pour générer une fiche.';
+                input.focus();
+                return;
+            }
+
+            generate.disabled = true;
+            status.textContent = 'Génération en cours…';
+            try {
+                const response = await fetch('/api/densify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text }),
+                });
+                if (!response.ok) throw new Error('Génération indisponible');
+                const data = await response.json();
+                if (typeof data.densified_markdown !== 'string') throw new Error('Format inattendu');
+                preview.textContent = data.densified_markdown;
+                preview.classList.add('generated');
+                status.textContent = 'La fiche est prête.';
+            } catch {
+                status.textContent = 'Impossible de générer la fiche. Réessayez dans un instant.';
+            } finally {
+                generate.disabled = false;
+            }
         }
+
         window.onload = init;
     </script>
 </body>
